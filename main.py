@@ -51,10 +51,15 @@ def generate(data, field, prompt, fallback, asset=None):
                 "type": "object", "properties": {field: fields}, "required": [field], "additionalProperties": False}}},
         })
         response.raise_for_status()
-        value = next(c["text"] for m in response.json()["output"] for c in m.get("content", []) if c["type"] == "output_text")
+        payload = response.json()
+        if payload.get("status") != "completed":
+            raise ValueError("Incomplete model response")
+        value = next(c["text"] for m in payload["output"] for c in m.get("content", []) if c["type"] == "output_text")
         result = json.loads(value)[field]
         if type(result) is not type(fallback) or not result or (isinstance(result, str) and not result.strip()):
             raise ValueError("Invalid output")
+        if isinstance(result, list) and not any(isinstance(tag, str) and tag.strip() for tag in result):
+            raise ValueError("Empty tags")
         return result, "MODEL", []
     except (httpx.HTTPError, ValueError, KeyError, StopIteration, TypeError):
         return fallback, "TEMPLATE", ["MODEL_UNAVAILABLE"]
