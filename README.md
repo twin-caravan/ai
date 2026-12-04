@@ -8,3 +8,5 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8001
 OPENAI_API_KEY가 있으면 Responses API로 호출합니다. 기본 AI_MODEL은 gpt-6-luna입니다. 시연 이미지에서 시각 태그 품질이 부족하면 gpt-6.1-terra로 비교할 수 있습니다. 로컬 공식은 같은 코디를 한 번 분석하고 사용자가 확인한 태그를 소개 생성에 재사용하는 것입니다. 키가 없거나 호출에 실패하면 응답의 generationMode는 TEMPLATE입니다. 모델 키는 AI 서버 환경변수로 전달합니다. AI_INTERNAL_KEY는 백엔드와 같은 값으로 설정합니다.
 
 코디 입력은 이 저장소의 가상 이미지 두 장을 assetId로 선택합니다. 실제 모델이 실행되는지는 /health의 설정과 응답 generationMode를 함께 확인합니다.
+
+촬영 전 실제 모델 연결을 점검하려면 두 터미널에 같은 AI_INTERNAL_KEY를 설정하고, AI 서버에 OPENAI_API_KEY를 설정해 실행한 뒤 AI 저장소에서 `python preflight.py`를 실행합니다. 두 가상 코디의 분석 태그, 소개문과 호출 시간을 표시합니다. 템플릿 응답이면 실패로 종료합니다. 실제 모델 API를 네 번 호출합니다.
