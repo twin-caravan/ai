@@ -1,4 +1,4 @@
-"""Exercise both live model paths before recording a demo."""
+"""Exercise all live model paths before recording a demo."""
 
 import json
 import os
@@ -43,6 +43,20 @@ def run(client):
         raise ValueError(
             "두 코디의 분석 또는 소개가 같아 영상 촬영 전에 출력 확인이 필요합니다."
         )
+
+    connection = call(
+        "connection",
+        {
+            "item": item,
+            "approvedIntro": results[0][1],
+            "sellerTags": results[0][0],
+            "buyerTags": results[1][0],
+            "request": "이 물건을 내 코디에 어떻게 더하면 좋을까?",
+        },
+    )
+    if not connection["connection"].strip():
+        raise ValueError("구매자 연결 멘트가 비어 있습니다.")
+    print(connection["connection"], flush=True)
 
 
 if __name__ == "__main__":
