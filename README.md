@@ -1,2 +1,10 @@
-# ai
-트윈 캐러밴 AI — 취향 해석, NPC 상인 대화, 재고 기반 아이템 추천
+# Twin Caravan AI
+Python 3.11 이상. 저장소 안에서 가상환경을 만든 뒤 requirements.txt를 설치합니다.
+
+```sh
+python -m uvicorn main:app --host 127.0.0.1 --port 8001
+```
+
+OPENAI_API_KEY가 있으면 Responses API로 호출합니다. 기본 AI_MODEL은 gpt-6-luna입니다. 시연 이미지에서 시각 태그 품질이 부족하면 gpt-6.1-terra로 비교할 수 있습니다. 로컬 공식은 같은 코디를 한 번 분석하고 사용자가 확인한 태그를 소개 생성에 재사용하는 것입니다. 키가 없거나 호출에 실패하면 응답의 generationMode는 TEMPLATE입니다. 모델 키는 AI 서버 환경변수로 전달합니다. AI_INTERNAL_KEY는 백엔드와 같은 값으로 설정합니다.
+
+코디 입력은 이 저장소의 가상 이미지 두 장을 assetId로 선택합니다. 실제 모델이 실행되는지는 /health의 설정과 응답 generationMode를 함께 확인합니다.
