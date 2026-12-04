@@ -1,4 +1,5 @@
 """Exercise both live model paths before recording a demo."""
+
 import json
 import os
 from pathlib import Path
@@ -29,12 +30,19 @@ def run(client):
     item = json.loads(fixture.read_text())["items"][0]
     results = []
     for asset in ("moon", "forest"):
-        outfit = call("outfit-tags", {"assetId": asset, "imageUrl": f"http://127.0.0.1:8080/assets/{asset}.jpg"})
-        story = call("story", {"item": item, "sellerTags": outfit["tags"], "sellerStory": None})
+        outfit = call(
+            "outfit-tags",
+            {"assetId": asset, "imageUrl": f"http://127.0.0.1:8080/assets/{asset}.jpg"},
+        )
+        story = call(
+            "story", {"item": item, "sellerTags": outfit["tags"], "sellerStory": None}
+        )
         results.append((outfit["tags"], story["intro"]))
         print(asset, ", ".join(outfit["tags"]), story["intro"], sep="\n", flush=True)
     if set(results[0][0]) == set(results[1][0]) or results[0][1] == results[1][1]:
-        raise ValueError("두 코디의 분석 또는 소개가 같아 영상 촬영 전에 출력 확인이 필요합니다.")
+        raise ValueError(
+            "두 코디의 분석 또는 소개가 같아 영상 촬영 전에 출력 확인이 필요합니다."
+        )
 
 
 if __name__ == "__main__":
