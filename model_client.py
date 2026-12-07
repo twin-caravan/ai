@@ -49,13 +49,14 @@ def generate(data, field, prompt, fallback, asset=None):
         )
         response.raise_for_status()
         payload = response.json()
-        if payload.get("status") != "completed":
+        if not isinstance(payload, dict) or payload.get("status") != "completed":
             raise ValueError("Incomplete model response")
         value = next(
             c["text"]
             for m in payload["output"]
-            for c in m.get("content", [])
-            if c["type"] == "output_text"
+            if isinstance(m, dict) and isinstance(m.get("content"), list)
+            for c in m["content"]
+            if isinstance(c, dict) and c.get("type") == "output_text"
         )
         result = json.loads(value)[field]
         if (
