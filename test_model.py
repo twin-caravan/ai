@@ -74,3 +74,23 @@ class ModelAdapterTest(unittest.TestCase):
             data = self.send()
             self.assertEqual(data["generationMode"], "TEMPLATE")
             self.assertIn("MODEL_UNAVAILABLE", data["warnings"])
+
+    @patch("model_client.httpx.post")
+    def test_malformed_json_objects_use_template(self, post):
+        replies = [
+            [],
+            {"status": "completed", "output": [None]},
+            {"status": "completed", "output": [{"content": {}}]},
+            {"status": "completed", "output": [{"content": [None]}]},
+        ]
+        for payload in replies:
+            with self.subTest(payload=payload):
+                post.return_value = httpx.Response(
+                    200,
+                    request=httpx.Request("POST", "https://api.openai.com"),
+                    json=payload,
+                )
+                data = self.send()
+                self.assertEqual(data["generationMode"], "TEMPLATE")
+                self.assertIn("MODEL_UNAVAILABLE", data["warnings"])
+                self.assertIn("별 장식", data["tags"])
