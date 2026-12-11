@@ -207,3 +207,30 @@ class ModelAdapterTest(unittest.TestCase):
                     json=payload,
                 )
                 self.assertEqual(self.send()["warnings"], ["MODEL_UNAVAILABLE"])
+
+    @patch.dict("os.environ", {"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "mock-key"})
+    @patch("model_client.sleep")
+    @patch("model_client.httpx.post")
+    def test_gemini_retries_service_unavailability_once(self, post, delay):
+        request = httpx.Request("POST", "https://generativelanguage.googleapis.com")
+        unavailable = httpx.Response(503, request=request)
+        success = httpx.Response(
+            200,
+            request=request,
+            json={
+                "candidates": [
+                    {
+                        "finishReason": "STOP",
+                        "content": {"parts": [{"text": '{"tags":["별 장식"]}'}]},
+                    }
+                ]
+            },
+        )
+        for reply, mode in [(success, "MODEL"), (unavailable, "TEMPLATE")]:
+            with self.subTest(mode=mode):
+                post.reset_mock()
+                delay.reset_mock()
+                post.side_effect = [unavailable, reply]
+                self.assertEqual(self.send()["generationMode"], mode)
+                self.assertEqual(post.call_count, 2)
+                delay.assert_called_once()
