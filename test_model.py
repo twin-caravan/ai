@@ -112,3 +112,98 @@ class ModelAdapterTest(unittest.TestCase):
         body = post.call_args.kwargs["json"]
         self.assertEqual(body["format"]["required"], ["tags"])
         self.assertTrue(body["messages"][1]["images"][0])
+
+    @patch.dict("os.environ", {"AI_PROVIDER": "gemini", "GEMINI_API_KEY": ""})
+    @patch("model_client.httpx.post")
+    def test_missing_gemini_key_does_not_call_any_provider(self, post):
+        self.assertEqual(self.client.get("/health").json()["mode"], "template")
+        self.assertEqual(self.send()["warnings"], ["MOCK_RESPONSE"])
+        post.assert_not_called()
+
+    @patch.dict("os.environ", {"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "mock-key"})
+    @patch("model_client.httpx.post")
+    def test_gemini_analyzes_images_and_generates_text(self, post):
+        from pathlib import Path
+
+        item = json.loads((Path(__file__).parent / "shared/fixtures.json").read_text())[
+            "items"
+        ][0]
+        cases = [
+            ("outfit-tags", self.payload, "tags", ["보라색"]),
+            (
+                "story",
+                {"item": item, "sellerTags": ["보라색"], "sellerStory": None},
+                "intro",
+                "보랏빛 모자야.",
+            ),
+            (
+                "connection",
+                {
+                    "item": item,
+                    "approvedIntro": "보랏빛 모자야.",
+                    "sellerTags": ["보라색"],
+                    "buyerTags": ["보라색"],
+                    "request": "내게 어울릴까?",
+                },
+                "connection",
+                "보랏빛을 이어볼까?",
+            ),
+        ]
+        self.assertEqual(self.client.get("/health").json()["mode"], "live")
+        for path, payload, field, expected in cases:
+            with self.subTest(path=path):
+                post.return_value = httpx.Response(
+                    200,
+                    request=httpx.Request(
+                        "POST", "https://generativelanguage.googleapis.com"
+                    ),
+                    json={
+                        "candidates": [
+                            {
+                                "finishReason": "STOP",
+                                "content": {
+                                    "parts": [
+                                        {"thought": True, "text": "internal"},
+                                        {"text": json.dumps({field: expected})},
+                                    ]
+                                },
+                            }
+                        ],
+                    },
+                )
+                response = self.client.post(
+                    f"/internal/v1/{path}", json=payload, headers=self.headers
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["generationMode"], "MODEL")
+                self.assertEqual(response.json()[field], expected)
+                self.assertTrue(post.call_args.args[0].endswith(":generateContent"))
+                self.assertEqual(
+                    post.call_args.kwargs["headers"], {"x-goog-api-key": "mock-key"}
+                )
+                body = post.call_args.kwargs["json"]
+                self.assertEqual(
+                    body["generationConfig"]["responseJsonSchema"]["required"], [field]
+                )
+                parts = body["contents"][0]["parts"]
+                self.assertEqual(len(parts), 2 if path == "outfit-tags" else 1)
+                if path == "outfit-tags":
+                    self.assertEqual(parts[1]["inlineData"]["mimeType"], "image/jpeg")
+                    self.assertTrue(parts[1]["inlineData"]["data"])
+
+    @patch.dict("os.environ", {"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "mock-key"})
+    @patch("model_client.httpx.post")
+    def test_gemini_quota_and_blocked_output_use_template(self, post):
+        for status, payload in [
+            (429, {}),
+            (200, {"candidates": [{"finishReason": "SAFETY"}]}),
+        ]:
+            with self.subTest(status=status):
+                post.return_value = httpx.Response(
+                    status,
+                    request=httpx.Request(
+                        "POST", "https://generativelanguage.googleapis.com"
+                    ),
+                    json=payload,
+                )
+                self.assertEqual(self.send()["warnings"], ["MODEL_UNAVAILABLE"])
