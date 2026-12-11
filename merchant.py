@@ -49,7 +49,7 @@ def story(data: dict):
     intro, mode, warnings = generate(
         {"item": data["item"]["name"], "tags": tags, "story": data.get("sellerStory")},
         "intro",
-        "떠돌이 상인 말투로 한국어 두 문장. 태그는 시적으로 표현하되 경험·성격·감정·가격·효과는 추측하지 않는다. 사연이 있으면 제공된 사실만 포함한다.",
+        "친근한 떠돌이 상인 반말로 한국어 두 문장. 첫 문장에 물건 이름과 제공된 코디 태그를 한 가지 이상 자연스럽게 연결한다. 태그가 없으면 물건 이름만 활용한다. 아이템의 기원이나 여행 경험은 지어내지 않는다. 사연이 있으면 제공된 사실만 포함한다. 성격·감정·가격·효과는 추측하지 않는다.",
         fallback,
     )
     return dict(

@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+from time import monotonic, sleep
 from urllib.parse import quote
 
 import httpx
@@ -111,20 +112,25 @@ def gemini_text(text, instructions, schema, asset):
             }
         )
     model = quote(model_name(), safe="")
-    response = httpx.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        headers={"x-goog-api-key": os.getenv("GEMINI_API_KEY", "")},
-        timeout=12,
-        json={
-            "systemInstruction": {"parts": [{"text": instructions}]},
-            "contents": [{"role": "user", "parts": parts}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseJsonSchema": schema,
-                "maxOutputTokens": 2048,
-            },
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    headers = {"x-goog-api-key": os.getenv("GEMINI_API_KEY", "")}
+    body = {
+        "systemInstruction": {"parts": [{"text": instructions}]},
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseJsonSchema": schema,
+            "maxOutputTokens": 2048,
         },
-    )
+    }
+    deadline = monotonic() + 12
+    response = httpx.post(url, headers=headers, timeout=12, json=body)
+    # Retry transient service errors once within the original inference budget.
+    if response.status_code == 503 and deadline - monotonic() > 1:
+        sleep(0.4)
+        remaining = deadline - monotonic()
+        if remaining > 0:
+            response = httpx.post(url, headers=headers, timeout=remaining, json=body)
     response.raise_for_status()
     candidates = response.json()["candidates"]
     candidate = next(iter(candidates))
