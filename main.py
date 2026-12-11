@@ -9,7 +9,7 @@ from fastapi import FastAPI, Header, HTTPException
 from jsonschema import Draft202012Validator
 
 import merchant
-from model_client import MODEL
+from model_client import model_enabled, model_name
 
 app = FastAPI()
 
@@ -37,8 +37,8 @@ def validate_input(path, data):
 def health():
     return {
         "ok": True,
-        "model": MODEL,
-        "mode": "live" if os.getenv("OPENAI_API_KEY") else "template",
+        "model": model_name(),
+        "mode": "live" if model_enabled() else "template",
     }
 
 
