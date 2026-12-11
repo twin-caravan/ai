@@ -25,7 +25,7 @@ def outfit(data: dict):
         "tags",
         "아바타 외형에서 관찰되는 색과 옷과 소품을 한국어 짧은 태그로 최대 8개 반환. 성격·감정은 추정하지 않는다.",
         OUTFITS[asset],
-        ASSETS / f"{asset}.jpg",
+        ASSETS / f"demo-{asset}-traveler.png",
     )
     tags = [
         tag.strip()[:20] for tag in tags[:8] if isinstance(tag, str) and tag.strip()

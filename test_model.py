@@ -16,7 +16,7 @@ class ModelAdapterTest(unittest.TestCase):
         self.headers = {"X-Internal-Key": "test-key"}
         self.payload = {
             "assetId": "moon",
-            "imageUrl": "http://127.0.0.1:8080/assets/moon.jpg",
+            "imageUrl": "http://127.0.0.1:8080/assets/demo-moon-traveler.png",
         }
         env = patch.dict(
             "os.environ", {"OPENAI_API_KEY": "fake", "AI_INTERNAL_KEY": "test-key"}
@@ -56,7 +56,7 @@ class ModelAdapterTest(unittest.TestCase):
         self.assertTrue(request["text"]["format"]["strict"])
         self.assertTrue(
             request["input"][0]["content"][1]["image_url"].startswith(
-                "data:image/jpeg;base64,"
+                "data:image/png;base64,"
             )
         )
 
@@ -188,7 +188,7 @@ class ModelAdapterTest(unittest.TestCase):
                 parts = body["contents"][0]["parts"]
                 self.assertEqual(len(parts), 2 if path == "outfit-tags" else 1)
                 if path == "outfit-tags":
-                    self.assertEqual(parts[1]["inlineData"]["mimeType"], "image/jpeg")
+                    self.assertEqual(parts[1]["inlineData"]["mimeType"], "image/png")
                     self.assertTrue(parts[1]["inlineData"]["data"])
 
     @patch.dict("os.environ", {"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "mock-key"})

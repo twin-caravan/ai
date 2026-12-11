@@ -106,7 +106,7 @@ def gemini_text(text, instructions, schema, asset):
         parts.append(
             {
                 "inlineData": {
-                    "mimeType": "image/jpeg",
+                    "mimeType": image_mime_type(asset),
                     "data": base64.b64encode(asset.read_bytes()).decode(),
                 }
             }
@@ -178,6 +178,10 @@ def openai_text(text, instructions, schema, field, asset):
     )
 
 
+def image_mime_type(asset):
+    return "image/png" if asset.suffix == ".png" else "image/jpeg"
+
+
 def image_content(asset):
     if asset is None:
         return []
@@ -185,7 +189,7 @@ def image_content(asset):
     return [
         {
             "type": "input_image",
-            "image_url": "data:image/jpeg;base64," + encoded,
+            "image_url": f"data:{image_mime_type(asset)};base64,{encoded}",
             "detail": "low",
         }
     ]

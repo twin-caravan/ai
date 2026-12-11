@@ -32,7 +32,10 @@ def run(client):
     for asset in ("moon", "forest"):
         outfit = call(
             "outfit-tags",
-            {"assetId": asset, "imageUrl": f"http://127.0.0.1:8080/assets/{asset}.jpg"},
+            {
+                "assetId": asset,
+                "imageUrl": f"http://127.0.0.1:8080/assets/demo-{asset}-traveler.png",
+            },
         )
         story = call(
             "story", {"item": item, "sellerTags": outfit["tags"], "sellerStory": None}
