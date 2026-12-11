@@ -13,7 +13,7 @@ def run(client):
     health.raise_for_status()
     settings = health.json()
     if settings["mode"] != "live":
-        raise ValueError("AI 서버의 OPENAI_API_KEY 설정이 필요합니다.")
+        raise ValueError("AI 서버에 모델 공급자를 설정해야 합니다.")
     print("모델", settings["model"], flush=True)
 
     def call(path, payload):
@@ -64,7 +64,7 @@ if __name__ == "__main__":
         with httpx.Client(
             base_url=os.getenv("AI_BASE_URL", "http://127.0.0.1:8001"),
             headers={"X-Internal-Key": os.getenv("AI_INTERNAL_KEY", "local-demo")},
-            timeout=20,
+            timeout=100 if os.getenv("AI_PROVIDER") == "ollama" else 20,
         ) as client:
             run(client)
     except (httpx.HTTPError, KeyError, ValueError) as error:

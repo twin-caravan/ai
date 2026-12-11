@@ -94,3 +94,21 @@ class ModelAdapterTest(unittest.TestCase):
                 self.assertEqual(data["generationMode"], "TEMPLATE")
                 self.assertIn("MODEL_UNAVAILABLE", data["warnings"])
                 self.assertIn("별 장식", data["tags"])
+
+    @patch("model_client.httpx.post")
+    def test_ollama_uses_image_and_schema_without_openai_key(self, post):
+        post.return_value = httpx.Response(
+            200,
+            request=httpx.Request("POST", "http://127.0.0.1:11434/api/chat"),
+            json={"done": True, "message": {"content": '{"tags":["보라색"]}'}},
+        )
+        with patch.dict("os.environ", {"AI_PROVIDER": "ollama", "OPENAI_API_KEY": ""}):
+            self.assertEqual(self.client.get("/health").json()["mode"], "live")
+            data = self.send()
+        self.assertEqual(data["generationMode"], "MODEL")
+        self.assertEqual(data["tags"], ["보라색"])
+        self.assertEqual(post.call_args.args[0], "http://127.0.0.1:11434/api/chat")
+        self.assertNotIn("headers", post.call_args.kwargs)
+        body = post.call_args.kwargs["json"]
+        self.assertEqual(body["format"]["required"], ["tags"])
+        self.assertTrue(body["messages"][1]["images"][0])
